@@ -3,6 +3,7 @@ resource "azurerm_virtual_network" "hub" {
   location            = azurerm_resource_group.project.location
   resource_group_name = azurerm_resource_group.project.name
   address_space       = ["10.0.0.0/16"]
+  tags                = local.tags
 }
 
 resource "azurerm_subnet" "nva" {
