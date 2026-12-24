@@ -1,4 +1,4 @@
-# Create azure resource group using defined location and tags. Name stays hardcoded.
+# Create azure resource group using defined location and tags. Name stays hardcoded
 resource "azurerm_resource_group" "project" {
   name     = "rg-hubspoke-lab-uks"
   location = var.location

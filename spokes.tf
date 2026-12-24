@@ -1,5 +1,8 @@
+# Read the spokes map in locals.tf and call the spoke module for each entry
 module "spoke" {
-  source   = "./modules/spoke"
+  # Location of the module
+  source = "./modules/spoke"
+  # Loop through each entry in the spokes map in locals.tf
   for_each = local.spokes
 
   name                = each.key

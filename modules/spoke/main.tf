@@ -1,3 +1,4 @@
+# Spoke network, uses values passed in by the root module to create virtual network
 resource "azurerm_virtual_network" "this" {
   name                = "vnet-${var.name}-lab-uks"
   location            = var.location
@@ -6,6 +7,7 @@ resource "azurerm_virtual_network" "this" {
   tags                = var.tags
 }
 
+# Create subnet called snet-workload where VMs will live
 resource "azurerm_subnet" "this" {
   name                 = "snet-workload"
   resource_group_name  = var.resource_group_name
