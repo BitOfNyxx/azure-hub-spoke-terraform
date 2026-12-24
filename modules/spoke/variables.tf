@@ -27,3 +27,13 @@ variable "tags" {
   type        = map(string)
   description = "Tags to apply to Azure Resources"
 }
+
+variable "hub_network_name" {
+  type        = string
+  description = "Name of the hub virtual network"
+}
+
+variable "hub_network_id" {
+  type        = string
+  description = "ID of the hub virtual network"
+}
