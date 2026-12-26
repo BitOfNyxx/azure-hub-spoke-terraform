@@ -26,3 +26,20 @@ resource "azurerm_network_security_rule" "deny_vnet_inbound" {
   destination_address_prefix  = "*"
   network_security_group_name = azurerm_network_security_group.this.name
 }
+
+# Uses passed in allow_rules variable to create allowed inbound rules
+resource "azurerm_network_security_rule" "allow_inbound" {
+  for_each = var.allow_rules
+
+  name                        = each.key
+  resource_group_name         = var.resource_group_name
+  priority                    = each.value.priority
+  access                      = "Allow"
+  direction                   = "Inbound"
+  protocol                    = each.value.protocol
+  source_address_prefix       = each.value.source_address_prefix
+  source_port_range           = "*"
+  destination_port_range      = each.value.destination_port_range
+  destination_address_prefix  = "*"
+  network_security_group_name = azurerm_network_security_group.this.name
+}

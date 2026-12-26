@@ -37,3 +37,13 @@ variable "hub_network_id" {
   type        = string
   description = "ID of the hub virtual network"
 }
+
+variable "allow_rules" {
+  description = "Inbound traffic to allow, keyed by rule name"
+  type = map(object({
+    priority               = number
+    protocol               = string
+    source_address_prefix  = string
+    destination_port_range = string
+  }))
+}

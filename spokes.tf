@@ -13,4 +13,5 @@ module "spoke" {
   tags                = local.tags
   hub_network_name    = azurerm_virtual_network.hub.name
   hub_network_id      = azurerm_virtual_network.hub.id
+  allow_rules         = each.value.allow_rules
 }

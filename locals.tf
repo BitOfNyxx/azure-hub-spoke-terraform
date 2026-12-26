@@ -7,7 +7,41 @@ locals {
   }
   # Each entry becomes a spoke network. Address ranges must not overlap
   spokes = {
-    app  = { address_space = ["10.1.0.0/16"], subnet_prefixes = ["10.1.1.0/24"] }
-    data = { address_space = ["10.2.0.0/16"], subnet_prefixes = ["10.2.1.0/24"] }
+    app = {
+      address_space   = ["10.1.0.0/16"]
+      subnet_prefixes = ["10.1.1.0/24"]
+      allow_rules = {
+        AllowPing = {
+          priority               = 100
+          protocol               = "Icmp"
+          source_address_prefix  = "10.2.0.0/16"
+          destination_port_range = "*"
+        }
+        AllowSSH = {
+          priority               = 110
+          protocol               = "Tcp"
+          source_address_prefix  = "10.2.0.0/16"
+          destination_port_range = "22"
+        }
+      }
+    }
+    data = {
+      address_space   = ["10.2.0.0/16"]
+      subnet_prefixes = ["10.2.1.0/24"]
+      allow_rules = {
+        AllowPing = {
+          priority               = 100
+          protocol               = "Icmp"
+          source_address_prefix  = "10.1.0.0/16"
+          destination_port_range = "*"
+        }
+        AllowSSH = {
+          priority               = 110
+          protocol               = "Tcp"
+          source_address_prefix  = "10.1.0.0/16"
+          destination_port_range = "22"
+        }
+      }
+    }
   }
 }
