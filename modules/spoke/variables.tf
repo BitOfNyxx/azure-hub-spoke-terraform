@@ -46,4 +46,10 @@ variable "allow_rules" {
     source_address_prefix  = string
     destination_port_range = string
   }))
+  validation {
+    condition = alltrue([
+      for rule in var.allow_rules : rule.priority >= 100 && rule.priority <= 4095
+    ])
+    error_message = "Each rule's priority must be between 100 and 4095."
+  }
 }
