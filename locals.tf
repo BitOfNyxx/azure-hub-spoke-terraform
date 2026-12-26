@@ -1,8 +1,9 @@
 locals {
   # Define tags which can be applied to multiple resources
   tags = {
-    owner   = "nyxx",
-    project = "hub-spoke-lab"
+    owner       = "nyxx",
+    project     = "hub-spoke-lab"
+    environment = "lab"
   }
   # Each entry becomes a spoke network. Address ranges must not overlap
   spokes = {
