@@ -44,4 +44,6 @@ locals {
       }
     }
   }
+  # Every spoke's address range, so rules cover new spokes automatically
+  spoke_ranges = flatten([for spoke in local.spokes : spoke.address_space])
 }

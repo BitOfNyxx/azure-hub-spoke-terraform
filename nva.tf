@@ -41,3 +41,60 @@ resource "azurerm_linux_virtual_machine" "nva" {
     version   = "latest"
   }
 }
+
+# Create Network Security Group associated with the hub
+resource "azurerm_network_security_group" "nva" {
+  name                = "nsg-nva-lab-ukw"
+  location            = azurerm_resource_group.project.location
+  resource_group_name = azurerm_resource_group.project.name
+  tags                = local.tags
+}
+
+# Associates the NSG to the Subnet
+resource "azurerm_subnet_network_security_group_association" "nva" {
+  subnet_id                 = azurerm_subnet.nva.id
+  network_security_group_id = azurerm_network_security_group.nva.id
+}
+
+# Block all inbound traffic from this network and any peered with it, unless a higher priority rule allows it
+resource "azurerm_network_security_rule" "deny_vnet_inbound" {
+  name                        = "DenyVnetInBound"
+  resource_group_name         = azurerm_resource_group.project.name
+  priority                    = 4096
+  access                      = "Deny"
+  direction                   = "Inbound"
+  protocol                    = "*"
+  source_address_prefix       = "VirtualNetwork"
+  source_port_range           = "*"
+  destination_port_range      = "*"
+  destination_address_prefix  = "*"
+  network_security_group_name = azurerm_network_security_group.nva.name
+}
+
+resource "azurerm_network_security_rule" "allow_ping_between_spokes" {
+  name                         = "AllowPingBetweenSpokes"
+  resource_group_name          = azurerm_resource_group.project.name
+  priority                     = 100
+  access                       = "Allow"
+  direction                    = "Inbound"
+  protocol                     = "Icmp"
+  source_address_prefixes      = local.spoke_ranges
+  source_port_range            = "*"
+  destination_address_prefixes = local.spoke_ranges
+  destination_port_range       = "*"
+  network_security_group_name  = azurerm_network_security_group.nva.name
+}
+
+resource "azurerm_network_security_rule" "allow_ssh_between_spokes" {
+  name                         = "AllowSSHBetweenSpokes"
+  resource_group_name          = azurerm_resource_group.project.name
+  priority                     = 110
+  access                       = "Allow"
+  direction                    = "Inbound"
+  protocol                     = "Tcp"
+  source_address_prefixes      = local.spoke_ranges
+  source_port_range            = "*"
+  destination_address_prefixes = local.spoke_ranges
+  destination_port_range       = "22"
+  network_security_group_name  = azurerm_network_security_group.nva.name
+}
