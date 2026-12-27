@@ -126,6 +126,6 @@ The three VMs are what costs money, at roughly $0.06 an hour each plus a small a
 ## Next steps
 
 - [x] Route traffic between the spokes through a small VM in the hub
-- [ ] Add a network security group to the hub
+- [x] Add a network security group to the hub
 - [ ] Move the Terraform state into Azure Storage
 - [ ] Check every pull request with GitHub Actions
