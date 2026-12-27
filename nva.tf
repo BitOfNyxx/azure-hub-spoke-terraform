@@ -1,4 +1,4 @@
-resource "azurerm_network_interface" "nva-nic" {
+resource "azurerm_network_interface" "nva" {
   name                  = "nic-nva-lab-uks"
   location              = azurerm_resource_group.project.location
   resource_group_name   = azurerm_resource_group.project.name
@@ -9,6 +9,6 @@ resource "azurerm_network_interface" "nva-nic" {
     name                          = "internal"
     subnet_id                     = azurerm_subnet.nva.id
     private_ip_address_allocation = "Static"
-    private_ip_address            = "10.0.0.1"
+    private_ip_address            = "10.0.1.4"
   }
 }
