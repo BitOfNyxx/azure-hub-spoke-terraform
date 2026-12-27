@@ -60,6 +60,6 @@ variable "ssh_public_key" {
 }
 
 variable "nva_private_ip" {
-  type    = string
-  default = "Private IP address of the NVA"
+  type        = string
+  description = "Private IP address of the NVA"
 }
