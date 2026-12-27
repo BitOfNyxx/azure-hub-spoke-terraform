@@ -15,4 +15,5 @@ module "spoke" {
   hub_network_id      = azurerm_virtual_network.hub.id
   allow_rules         = each.value.allow_rules
   ssh_public_key      = var.ssh_public_key
+  nva_private_ip      = azurerm_network_interface.nva.private_ip_address
 }

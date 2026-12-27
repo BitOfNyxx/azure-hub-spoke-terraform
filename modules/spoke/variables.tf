@@ -58,3 +58,8 @@ variable "ssh_public_key" {
   type        = string
   description = "SSH Key Public Value for connecting to servers"
 }
+
+variable "nva_private_ip" {
+  type    = string
+  default = "Private IP address of the NVA"
+}
