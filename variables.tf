@@ -1,8 +1,8 @@
-# Defines location variable, default of UK South but can be over written without touching code
+# Defines location variable, default of UK West but can be over written without touching code
 variable "location" {
   type        = string
   description = "Default location value for Azure resources"
-  default     = "UK South"
+  default     = "UK West"
 }
 
 variable "ssh_public_key" {

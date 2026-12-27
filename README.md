@@ -28,7 +28,7 @@ Each spoke has its own network security group. It allows ping and SSH from the o
 | File | What it does |
 | --- | --- |
 | `providers.tf` | Azure provider and version |
-| `variables.tf` | Region, which defaults to UK South |
+| `variables.tf` | Region, which defaults to UK West |
 | `locals.tf` | Tags, and the map that describes each spoke |
 | `main.tf` | Resource group |
 | `network.tf` | Hub network and subnet |

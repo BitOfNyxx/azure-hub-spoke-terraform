@@ -15,7 +15,7 @@ variable "subnet_prefixes" {
 
 variable "location" {
   type        = string
-  description = "Azure Location (UK South, West Europe etc)"
+  description = "Azure Location (UK West, West Europe etc)"
 }
 
 variable "resource_group_name" {

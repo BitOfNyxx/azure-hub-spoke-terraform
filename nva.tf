@@ -1,5 +1,5 @@
 resource "azurerm_network_interface" "nva" {
-  name                  = "nic-nva-lab-uks"
+  name                  = "nic-nva-lab-ukw"
   location              = azurerm_resource_group.project.location
   resource_group_name   = azurerm_resource_group.project.name
   tags                  = local.tags

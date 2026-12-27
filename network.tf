@@ -1,6 +1,6 @@
 # Hub network, spokes connect to this one via peering
 resource "azurerm_virtual_network" "hub" {
-  name                = "vnet-hub-lab-uks"
+  name                = "vnet-hub-lab-ukw"
   location            = azurerm_resource_group.project.location
   resource_group_name = azurerm_resource_group.project.name
   address_space       = ["10.0.0.0/16"]

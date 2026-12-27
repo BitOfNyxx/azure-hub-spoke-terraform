@@ -1,6 +1,6 @@
 # Spoke network, uses values passed in by the root module to create virtual network
 resource "azurerm_virtual_network" "this" {
-  name                = "vnet-${var.name}-lab-uks"
+  name                = "vnet-${var.name}-lab-ukw"
   location            = var.location
   resource_group_name = var.resource_group_name
   address_space       = var.address_space
