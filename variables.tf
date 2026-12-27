@@ -4,3 +4,8 @@ variable "location" {
   description = "Default location value for Azure resources"
   default     = "UK South"
 }
+
+variable "ssh_public_key" {
+  type        = string
+  description = "SSH Key Public Value for connecting to servers"
+}
