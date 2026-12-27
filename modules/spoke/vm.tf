@@ -1,3 +1,4 @@
+# Defines NIC for each spoke VM
 resource "azurerm_network_interface" "this" {
   name                = "nic-${var.name}-lab-ukw"
   location            = var.location
@@ -10,6 +11,9 @@ resource "azurerm_network_interface" "this" {
     private_ip_address_allocation = "Dynamic"
   }
 }
+
+# Three VMs have to fit in a 4 vCPU limit, so this needs a 1 vCPU size that's available in UK West
+# This size only supports NVMe disk controllers
 
 resource "azurerm_linux_virtual_machine" "this" {
   name                  = "vm-${var.name}-lab-ukw"

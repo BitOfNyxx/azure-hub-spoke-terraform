@@ -1,3 +1,5 @@
+# Defines NIC for nva VM
+# ip_forwarding_enabled so that traffic can be passed from spoke to spoke
 resource "azurerm_network_interface" "nva" {
   name                  = "nic-nva-lab-ukw"
   location              = azurerm_resource_group.project.location
@@ -13,6 +15,7 @@ resource "azurerm_network_interface" "nva" {
   }
 }
 
+# Linux NVA virtual machine
 resource "azurerm_linux_virtual_machine" "nva" {
   name                  = "vm-nva-lab-ukw"
   resource_group_name   = azurerm_resource_group.project.name
@@ -22,7 +25,8 @@ resource "azurerm_linux_virtual_machine" "nva" {
   admin_username        = "azureuser"
   network_interface_ids = [azurerm_network_interface.nva.id]
   disk_controller_type  = "NVMe"
-  custom_data           = filebase64("${path.module}/nva-cloud-init.yaml")
+  # Loads cloud-config file into VM for setup on provisioning
+  custom_data = filebase64("${path.module}/nva-cloud-init.yaml")
 
   admin_ssh_key {
     username   = "azureuser"
@@ -71,6 +75,7 @@ resource "azurerm_network_security_rule" "deny_vnet_inbound" {
   network_security_group_name = azurerm_network_security_group.nva.name
 }
 
+# Destination is the spokes, not "*", so spokes can send traffic through the hub VM but can't connect to it
 resource "azurerm_network_security_rule" "allow_ping_between_spokes" {
   name                         = "AllowPingBetweenSpokes"
   resource_group_name          = azurerm_resource_group.project.name
