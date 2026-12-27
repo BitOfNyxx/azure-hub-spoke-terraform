@@ -53,3 +53,8 @@ variable "allow_rules" {
     error_message = "Each rule's priority must be between 100 and 4095."
   }
 }
+
+variable "ssh_public_key" {
+  type        = string
+  description = "SSH Key Public Value for connecting to servers"
+}
