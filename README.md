@@ -76,24 +76,76 @@ nc: connect to 10.0.1.4 port 22 (tcp) timed out
 
 To add another spoke, add an entry to `spokes` in `locals.tf`. The module creates the rest.
 
-## Run it
+## Set up
 
-You need [Terraform](https://developer.hashicorp.com/terraform/install), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and an Azure subscription.
+You only need to do this once, apart from the `export` line in step 3.
 
-Sign in, and tell Terraform which subscription to use:
+**1. Install the tools.** You need [Terraform](https://developer.hashicorp.com/terraform/install), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and an Azure subscription.
+
+**2. Get the code:**
+
+```bash
+git clone https://github.com/BitOfNyxx/azure-hub-spoke-terraform.git
+cd azure-hub-spoke-terraform
+```
+
+**3. Sign in, and tell Terraform which subscription to use.** The `export` line is needed again in each new terminal:
 
 ```bash
 az login
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 ```
 
-Create a file called `terraform.tfvars` with an SSH public key for the VMs. Git ignores this file:
+**4. Add an SSH public key for the VMs.** Create a file called `terraform.tfvars`, which Git ignores:
 
 ```hcl
 ssh_public_key = "ssh-ed25519 AAAA..."
 ```
 
-The state is kept in Azure Storage. To use your own, change the `backend` block in `providers.tf` to point at your storage account. To keep the state on your own machine instead, delete the block.
+**5. Choose where to keep the state.** The `backend` block in `providers.tf` points at my storage account, which only I can use. Either delete the block to keep the state on your own machine, or create your own storage as below.
+
+<details>
+<summary>Create your own state storage</summary>
+
+Pick a name that is unique across Azure, using only lowercase letters and numbers:
+
+```bash
+STATE_ACCOUNT=youraccountname
+
+az provider register --namespace Microsoft.Storage --wait
+az group create --name rg-tfstate-ukw --location ukwest
+az storage account create --name $STATE_ACCOUNT --resource-group rg-tfstate-ukw \
+  --location ukwest --sku Standard_LRS --min-tls-version TLS1_2 \
+  --allow-blob-public-access false --allow-shared-key-access false
+az storage container-rm create --storage-account $STATE_ACCOUNT \
+  --resource-group rg-tfstate-ukw --name tfstate
+az storage account blob-service-properties update --account-name $STATE_ACCOUNT \
+  --resource-group rg-tfstate-ukw --enable-versioning true
+```
+
+Give yourself access to the files inside it. Being Owner of the subscription isn't enough:
+
+```bash
+az role assignment create \
+  --assignee-object-id "$(az ad signed-in-user show --query id -o tsv)" \
+  --assignee-principal-type User \
+  --role "Storage Blob Data Contributor" \
+  --scope "$(az storage account show --name $STATE_ACCOUNT --resource-group rg-tfstate-ukw --query id -o tsv)/blobServices/default/containers/tfstate"
+```
+
+Then change `storage_account_name` in `providers.tf` to your account's name. The role can take a few minutes to start working.
+
+</details>
+
+**6. Check that you can create the VMs.** Some subscriptions can't use every size in every region. This should list `Standard_F1als_v7`:
+
+```bash
+az vm list-skus --location ukwest --size Standard_F1als_v7 --output table
+```
+
+If it comes back empty, change the default region in `variables.tf`, or the VM size in `nva.tf` and `modules/spoke/vm.tf`.
+
+## Run it
 
 Download the provider and preview the changes:
 
