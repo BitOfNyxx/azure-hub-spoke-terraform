@@ -11,8 +11,10 @@ graph TD
     hub["Hub<br/>10.0.0.0/16<br/>Routing VM: 10.0.1.4"]
     app["Spoke: app<br/>10.1.0.0/16<br/>1 VM"]
     data["Spoke: data<br/>10.2.0.0/16<br/>1 VM"]
+    mgmt["Spoke: mgmt<br/>10.3.0.0/16<br/>1 VM"]
     hub <-->|peering| app
     hub <-->|peering| data
+    hub <-->|peering| mgmt
 ```
 
 | Network | Address space | Subnet |
@@ -20,12 +22,13 @@ graph TD
 | Hub | 10.0.0.0/16 | `snet-nva` 10.0.1.0/24 |
 | Spoke `app` | 10.1.0.0/16 | `snet-workload` 10.1.1.0/24 |
 | Spoke `data` | 10.2.0.0/16 | `snet-workload` 10.2.1.0/24 |
+| Spoke `mgmt` | 10.3.0.0/16 | `snet-workload` 10.3.1.0/24 |
 
-Each spoke has its own network security group. It allows ping and SSH from the other spoke, and blocks all other inbound traffic from inside the network. The hub has one too, which lets the same traffic pass through the hub VM but blocks the spokes from connecting to the VM itself. None of the VMs has a public IP address.
+Each spoke has its own network security group, which blocks all inbound traffic from inside the network unless a rule allows it. `app` and `data` allow ping and SSH from each other and from `mgmt`. `mgmt` allows nothing in, so it can connect to the other spokes but they can't connect to it. The hub has one too, which lets the same traffic pass through the hub VM but blocks the spokes from connecting to the VM itself. None of the VMs has a public IP address.
 
 ## How traffic gets from spoke to spoke
 
-Azure peering doesn't pass traffic along, so `app` and `data` can't reach each other just because both are peered with the hub. A packet from `app` to `data` takes this path:
+Azure peering doesn't pass traffic along, so the spokes can't reach each other just because they are all peered with the hub. A packet from `app` to `data` takes this path:
 
 1. The route table on `app`'s subnet sends anything for `10.0.0.0/8` to the hub VM at `10.0.1.4`.
 2. The hub's network security group checks that it is ping or SSH from one spoke to another. The packet is still addressed to `data`, not to the hub VM.
@@ -52,6 +55,18 @@ The same ping with the hub VM stopped:
 3 packets transmitted, 0 received, 100% packet loss
 ```
 
+Pinging `data` from `mgmt` works, but pinging `mgmt` from `app` doesn't:
+
+```text
+64 bytes from 10.2.1.4: icmp_seq=1 ttl=63 time=18.5 ms
+3 packets transmitted, 3 received, 0% packet loss
+```
+
+```text
+PING 10.3.1.4 (10.3.1.4) 56(84) bytes of data.
+3 packets transmitted, 0 received, 100% packet loss
+```
+
 Trying port 22 from `app` shows that the spokes can go through the hub VM but not connect to it:
 
 ```text
@@ -75,7 +90,7 @@ nc: connect to 10.0.1.4 port 22 (tcp) timed out
 | `modules/spoke` | Everything a spoke needs: network, subnet, peerings, security rules, routes and a VM |
 | `.github/workflows/ci.yml` | Checks and plans each pull request |
 
-To add another spoke, add an entry to `spokes` in `locals.tf`. The module creates the rest.
+To add another spoke, add an entry to `spokes` in `locals.tf`, and the module creates everything it needs. If the other spokes should accept traffic from it, add that to their `allow_rules` as well.
 
 ## Set up
 
@@ -193,14 +208,14 @@ If you copy this repository, `check` works as it is. `plan` needs your own Azure
 
 ## Cost
 
-The three VMs are what costs money, at roughly $0.06 an hour each plus a small amount for their disks. They're billed for as long as they exist, so run `terraform destroy` when you've finished. Networks, subnets, route tables and network security groups are free, and peering is charged by the amount of data sent.
+The four VMs are what costs money, at roughly $0.06 an hour each plus a small amount for their disks. They're billed for as long as they exist, so run `terraform destroy` when you've finished. Networks, subnets, route tables and network security groups are free, and peering is charged by the amount of data sent.
 
 ## Decisions
 
 - **A small VM instead of Azure Firewall.** It shows the same routing idea for much less. In production I would use a managed firewall, because one VM is a single point of failure.
 - **Remote state in Azure Storage.** It's locked while Terraform runs, versioned so an older copy can be restored, and reached by signing in rather than with a shared key. The storage account is created outside this project, so `terraform destroy` can't delete it.
-- **UK West and `Standard_F1als_v7`.** My subscription allows 4 vCPUs in a region, so three VMs need a 1 vCPU size. None were available to it in UK South.
-- **One module for both spokes.** Each spoke is written once and created from a map, so a fix or a new rule reaches all of them.
+- **UK West and `Standard_F1als_v7`.** My subscription allows 4 vCPUs in a region, so four VMs need a 1 vCPU size. None were available to it in UK South.
+- **One module for every spoke.** Each spoke is written once and created from a map, so a fix or a new rule reaches all of them.
 - **Security rules as data.** The allow rules live next to each spoke's address range in `locals.tf`. The module rejects any rule with a priority outside 100 to 4095, because 4096 is taken by the deny rule.
 - **Deny by default inside the network.** Azure's default rules let peered networks reach each other on any port. A deny rule at priority 4096 overrides that, and anything allowed has to be listed.
 - **A read-only pipeline.** Its identity has `Reader` on the subscription and `Storage Blob Data Reader` on the state container. It can't take the state lock with that access, so it plans with `-lock=false`, which is safe because a plan doesn't change the state.
@@ -212,3 +227,4 @@ The three VMs are what costs money, at roughly $0.06 an hour each plus a small a
 - [x] Add a network security group to the hub
 - [x] Move the Terraform state into Azure Storage
 - [x] Check every pull request with GitHub Actions
+- [x] Add a management spoke that can reach the others but can't be reached

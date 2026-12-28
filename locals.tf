@@ -11,16 +11,28 @@ locals {
       address_space   = ["10.1.0.0/16"]
       subnet_prefixes = ["10.1.1.0/24"]
       allow_rules = {
-        AllowPing = {
+        AllowPingFromData = {
           priority               = 100
           protocol               = "Icmp"
           source_address_prefix  = "10.2.0.0/16"
           destination_port_range = "*"
         }
-        AllowSSH = {
+        AllowSSHFromData = {
           priority               = 110
           protocol               = "Tcp"
           source_address_prefix  = "10.2.0.0/16"
+          destination_port_range = "22"
+        }
+        AllowPingFromMgmt = {
+          priority               = 120
+          protocol               = "Icmp"
+          source_address_prefix  = "10.3.0.0/16"
+          destination_port_range = "*"
+        }
+        AllowSSHFromMgmt = {
+          priority               = 130
+          protocol               = "Tcp"
+          source_address_prefix  = "10.3.0.0/16"
           destination_port_range = "22"
         }
       }
@@ -29,18 +41,37 @@ locals {
       address_space   = ["10.2.0.0/16"]
       subnet_prefixes = ["10.2.1.0/24"]
       allow_rules = {
-        AllowPing = {
+        AllowPingFromApp = {
           priority               = 100
           protocol               = "Icmp"
           source_address_prefix  = "10.1.0.0/16"
           destination_port_range = "*"
         }
-        AllowSSH = {
+        AllowSSHFromApp = {
           priority               = 110
           protocol               = "Tcp"
           source_address_prefix  = "10.1.0.0/16"
           destination_port_range = "22"
         }
+        AllowPingFromMgmt = {
+          priority               = 120
+          protocol               = "Icmp"
+          source_address_prefix  = "10.3.0.0/16"
+          destination_port_range = "*"
+        }
+        AllowSSHFromMgmt = {
+          priority               = 130
+          protocol               = "Tcp"
+          source_address_prefix  = "10.3.0.0/16"
+          destination_port_range = "22"
+        }
+      }
+    }
+    mgmt = {
+      address_space   = ["10.3.0.0/16"]
+      subnet_prefixes = ["10.3.1.0/24"]
+      allow_rules = {
+
       }
     }
   }
