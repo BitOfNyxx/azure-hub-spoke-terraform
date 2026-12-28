@@ -154,6 +154,8 @@ terraform init
 terraform plan
 ```
 
+If Git then shows `.terraform.lock.hcl` as changed, your machine uses a different operating system or processor from the ones already recorded, which are Apple Silicon Macs and Intel or AMD Linux. Terraform has added the provider's checksums for yours, for example ARM Linux in a VM on a Mac. That is expected. To undo it, run `git restore .terraform.lock.hcl`.
+
 Build it:
 
 ```bash
