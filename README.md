@@ -2,7 +2,7 @@
 
 A small hub-and-spoke network in Azure, written entirely in Terraform. I've worked with this design in my day job, and I'm building it here from scratch to learn Terraform properly.
 
-> **Status:** in progress. The network works end to end, with traffic between the spokes routed through a VM in the hub, and the Terraform state is stored in Azure. A pipeline comes next.
+> **Status:** working. Traffic between the spokes is routed through a VM in the hub, the Terraform state is stored in Azure, and GitHub Actions checks and plans every pull request.
 
 ## Design
 
@@ -73,6 +73,7 @@ nc: connect to 10.0.1.4 port 22 (tcp) timed out
 | `spokes.tf` | Calls the spoke module once for each entry in the map |
 | `outputs.tf` | ID of the hub network |
 | `modules/spoke` | Everything a spoke needs: network, subnet, peerings, security rules, routes and a VM |
+| `.github/workflows/ci.yml` | Checks and plans each pull request |
 
 To add another spoke, add an entry to `spokes` in `locals.tf`. The module creates the rest.
 
@@ -175,6 +176,21 @@ Remove it all when you've finished:
 terraform destroy
 ```
 
+## Pipeline
+
+Changes to `main` go through a pull request, where GitHub Actions runs two jobs:
+
+| Job | What it does | Access to Azure |
+| --- | --- | --- |
+| `check` | Checks the formatting and that the code is valid. It has to pass before a pull request can be merged. | None |
+| `plan` | Runs `terraform plan` against the shared state, to show what the change would do | Read-only |
+
+There is no Azure password stored in GitHub. The `plan` job signs in with OpenID Connect: GitHub gives it a short-lived signed token, and Azure accepts it only from this repository's pull requests.
+
+The pipeline never changes anything in Azure. I run `terraform apply` myself.
+
+If you copy this repository, `check` works as it is. `plan` needs your own Azure identity and these repository secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `SSH_PUBLIC_KEY`.
+
 ## Cost
 
 The three VMs are what costs money, at roughly $0.06 an hour each plus a small amount for their disks. They're billed for as long as they exist, so run `terraform destroy` when you've finished. Networks, subnets, route tables and network security groups are free, and peering is charged by the amount of data sent.
@@ -187,10 +203,12 @@ The three VMs are what costs money, at roughly $0.06 an hour each plus a small a
 - **One module for both spokes.** Each spoke is written once and created from a map, so a fix or a new rule reaches all of them.
 - **Security rules as data.** The allow rules live next to each spoke's address range in `locals.tf`. The module rejects any rule with a priority outside 100 to 4095, because 4096 is taken by the deny rule.
 - **Deny by default inside the network.** Azure's default rules let peered networks reach each other on any port. A deny rule at priority 4096 overrides that, and anything allowed has to be listed.
+- **A read-only pipeline.** Its identity has `Reader` on the subscription and `Storage Blob Data Reader` on the state container. It can't take the state lock with that access, so it plans with `-lock=false`, which is safe because a plan doesn't change the state.
+- **Azure IDs kept as secrets.** They aren't passwords, but this repository is public and so are its logs. GitHub hides the values of secrets in them.
 
 ## Next steps
 
 - [x] Route traffic between the spokes through a small VM in the hub
 - [x] Add a network security group to the hub
 - [x] Move the Terraform state into Azure Storage
-- [ ] Check every pull request with GitHub Actions
+- [x] Check every pull request with GitHub Actions
